@@ -1,0 +1,17 @@
+/target/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.DS_Store
+/runs/
+/private/
+*.jsonl
+*.log
+*.env
+*.partial
+.ruff_cache/
+manifest.json
+settings.json
+in-flight
+active

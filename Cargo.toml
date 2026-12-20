@@ -1,0 +1,10 @@
+[package]
+name = "malbolge-bench"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+publish = false
+description = "Bounded Classic Malbolge execution oracle"
+
+[profile.release]
+overflow-checks = true
