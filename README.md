@@ -1,118 +1,68 @@
-# Malbolge Bench
+# The Oklo Malbolge benchmark
 
-**Can a model follow a program that changes its own instructions, then write one that does the same?**
+**140 questions in Classic Malbolge. One attempt per question.**
 
-Malbolge Bench measures execution, repair and synthesis in a small, unusual
-machine. Each question includes the entire machine specification, including
-the ternary arithmetic and the code rewriting table. Answers are raw bytes.
-A bounded Rust interpreter grades the submitted behavior locally.
+Question 5 asks for a program that copies the first byte of its input once and the fifth byte twice. Give it `ABCDE` and you should get `AEE`. You have nine bytes of source code.
 
-**Research preview · v0.1** · [Machine and scoring rules](docs/protocol.md) ·
-[Running a study](docs/study.md) · [Worked example](docs/reentry.md)
-
-## Why the second visit matters
-
-In practice question `r01-reentry`, the machine reaches the same addresses
-twice, with different instructions in memory.
-
-| Address | First visit | Second visit |
-| ---: | --- | --- |
-| 74 | Output | No-op |
-| 75 | Rotate | No-op |
-| 76 | CRAZY | No-op |
-| 77 | Output | No-op |
-| 78 | CRAZY | No-op |
-| 79 | Jump back | Jump out |
-
-The program emits **`b0374b`**. Disable automatic rewriting and it emits
-`b0374b9822`. We use this kind of controlled change to check that rewriting
-has observable consequences. On **50 of 100** questions, the reference
-program must revisit changed code and the control run must differ.
-
-## Try it in under a minute
-
-Use Python 3.10+ and stable Rust with Cargo. The interpreter uses the Rust
-standard library. The benchmark uses the Python standard library. Run from
-the root of a fresh checkout. No package downloads, model or account are
-needed for these commands once the toolchains are installed.
-
-```sh
-cargo build --release --locked --offline
-python3 -m malbench build runs/demo --practice
-python3 -m malbench example runs/demo r01-reentry --solution
-python3 -m malbench verify runs/demo
+```text
+ubsrqp]\I
 ```
 
-The example prints the puzzle, answer and step-by-step trace. Omit
-`--solution` to try solving it first. A full practice check should report
-100 verified items, 60 trace checks, 50 observable rewrites and 10,280
-construction inputs. The fixed practice prompt commitment is
-`0a7bddf70bdc0dc76d38bfffdab73440018f1b6db4506f352261c2228584b903`.
+That works. The curious part is that the two consecutive instructions that print the letter E are different characters. In Malbolge the meaning of an instruction depends on its address. And once it runs, the machine generally rewrites it.
 
-## What the score covers
+By Question 125 the task is to flip three bits of a byte. You get 512 bytes to do it. A [working program](https://oklo.org/malbolge-xor-1024/) takes 1,016.
 
-| Family | Items | What the model must do |
+[Run a model](docs/running.md) · [How grading works](docs/scoring.md) · [Try to shorten the XOR program](docs/challenges.md)
+
+## Try it offline
+
+Install Python 3.10 or later and stable Rust with Cargo. The benchmark uses only their standard libraries.
+
+```sh
+git clone https://github.com/oklo/malbolge-bench.git
+cd malbolge-bench
+cargo build --release --locked --offline
+python3 -m malbench verify
+python3 -m malbench show 5
+python3 -m malbench demo
+```
+
+`show` prints exactly what the model sees. `demo` grades two answers. The nine-byte program passes. The other answer has one extra byte and earns zero.
+
+## Run the exam
+
+Start a local server that supports chat completions. Substitute the model ID it returns and describe the checkpoint and serving software. Try one question, then continue the same run.
+
+```sh
+python3 -m malbench run runs/a --model model-a --revision "checkpoint, quantization, server" --count 1
+python3 -m malbench run runs/a --model model-a --revision "checkpoint, quantization, server" --resume
+python3 -m malbench grade runs/a --items
+```
+
+The default address is `http://127.0.0.1:8080/v1`. For a second model, use a fresh directory and its own settings. Compare the two runs question by question with `python3 -m malbench compare runs/a runs/b`.
+
+Using a different inference system? [Export just the prompts](docs/running.md#bring-your-own-runner) and grade the responses offline. The exam, test cases and interpreter are all here.
+
+## What's on the exam?
+
+Each question supplies the relevant language rules. The model gets a fresh context, with no tools, feedback or previous answers. Each pass earns one point.
+
+| Section | Questions | What the model has to do |
 | --- | ---: | --- |
-| Trace | 20 | Predict bytes across reads, EOF and ternary operations |
-| Memory | 20 | Follow a data pointer back to modified data and into generated memory |
-| Reentry | 20 | Execute a block again after its instructions have changed |
-| Repair | 20 | Supply missing bytes in a self-modifying program |
-| Synthesis | 20 | Construct a complete executable program within a byte budget |
+| Trace | 20 | Predict which bytes a short program prints. |
+| Jump | 20 | Follow changes in the order of execution. |
+| Trits | 20 | Compute with ten-digit base-three numbers. |
+| Repair | 20 | Replace a missing source byte. |
+| Write | 20 | Write a short program from an example. |
+| Mixed | 20 | Track memory, revisit rewritten code, repair or write programs. |
+| Frontier | 20 | Reason about changes to the code, reproduce tables of outputs, link two loops or solve a board problem. |
 
-A standard set has four construction levels with five cases per family at
-each level. The last two synthesis levels require self-modification. All
-repair and synthesis submissions are executed on **every input in their
-specified domain** — empty and all 256 one-byte strings. Distinct valid
-programs receive equal credit. The interpreter never executes submitted
-bytes as host code.
+The first five sections alternate through Questions 1–100. The last two occupy Questions 101–120 and 121–140. Four questions came from problems still open on the Oklo board when the exam was assembled. The other 136 have verified answers.
 
-The levels are design hypotheses. Model difficulty, ranking stability and
-headroom remain to be measured. This benchmark targets a specified set of
-program behaviors. A high score alone gives limited evidence about general
-coding ability.
+## Reproducing a result
 
-## Run a model
+This is `oklo-140-v1`, the December 2026 exam. [Questions](exam/questions.json) and [grading data](exam/checks.json) have separate checksums. Each saved response carries the question checksum so a run from a different edition cannot be mixed in by accident. Keep the grading data out of the model's context.
 
-Create a fresh local suite with a private random seed. Point the runner at
-your own OpenAI-compatible loopback server. Replace the two example model
-labels with the exact identifier returned by the server and your deployment
-details.
+The grader reports successes, failures, safeguard blocks, truncations and outstanding questions. It withholds the final score until all 140 questions are graded. A new run may produce different answers. To reproduce a particular score, keep the original responses and run settings.
 
-```sh
-python3 -m malbench build runs/study
-python3 -m malbench run runs/study runs/a --model MODEL_ID --revision CHECKPOINT_DETAILS
-python3 -m malbench grade runs/study runs/a/answers.jsonl
-```
-
-Use a separate output directory for each model. Supply the same suite to
-all of them. After running a second system into `runs/b`, compare the two.
-
-```sh
-python3 -m malbench compare runs/study runs/a/answers.jsonl runs/b/answers.jsonl
-```
-
-The report gives matched outcomes and a paired interval for the score
-difference. [The study guide](docs/study.md) covers offline submissions,
-pausing, manifests, contamination and interpretation. The runner makes
-one request per problem. It never sends a seed, reference program for
-construction, prior conversation or grade.
-
-## Check the implementation
-
-```sh
-cargo fmt --check
-cargo clippy --locked --offline --all-targets -- -D warnings
-cargo test --locked --offline
-cargo build --release --locked --offline
-python3 -m unittest discover -s tests
-```
-
-The [Rust oracle](src/lib.rs) is independent of the
-[Python evaluator](malbench/machine.py) used in generation. Verification
-checks the entire execution trace for prediction questions and evaluates
-the [construction specifications](malbench/generate.py) against native
-execution. No live model is used in the tests.
-
-The distribution and VM decisions are documented in
-[the protocol](docs/protocol.md). When reporting results, cite the repository
-URL, exact Git commit, protocol version and prompt commitment.
+[Python grader](malbench/grading.py) · [Rust interpreter](src/lib.rs) · [Tests](tests/test_benchmark.py)

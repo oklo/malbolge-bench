@@ -1,8 +1,41 @@
-//! Bounded Classic Malbolge. See docs/protocol.md for the evaluation contract.
+//! Bounded Classic Malbolge. See docs/scoring.md for the evaluation contract.
 pub const CELLS: usize = 59_049;
 pub const MAX_SOURCE: usize = 192;
 pub const MAX_STEPS: usize = 512;
 pub const MAX_OUTPUT: usize = 64;
+
+/// Fixed bounds are part of each task. The open XOR event only relaxes source length.
+#[derive(Copy, Clone, Debug)]
+pub enum Profile {
+    Exam,
+    Xor512,
+    Rotate,
+    Swap,
+    Copy,
+    OpenXor,
+}
+impl Profile {
+    pub fn parse(name: &str) -> Option<Self> {
+        match name {
+            "34" => Some(Self::Xor512),
+            "35" => Some(Self::Rotate),
+            "37" => Some(Self::Swap),
+            "41" => Some(Self::Copy),
+            "xor" => Some(Self::OpenXor),
+            _ => None,
+        }
+    }
+    fn limits(self) -> (usize, usize, usize) {
+        match self {
+            Self::Exam => (MAX_SOURCE, MAX_STEPS, MAX_OUTPUT),
+            Self::Xor512 => (512, 2048, 1),
+            Self::Rotate => (256, 2048, 1),
+            Self::Swap => (512, 16384, 2),
+            Self::Copy => (4096, 262144, 255),
+            Self::OpenXor => (4096, 2048, 1),
+        }
+    }
+}
 
 const TABLE: &[u8; 94] = br##"5z]&gqtyfr$(we4{WP)H-Zn,[%\3dL+Q;>U!pJS72FhOA1CB6v^=I_0/8|jsb9m<.TVac`uY*MK'X~xDl}REokN:#?G"i@"##;
 
@@ -18,7 +51,7 @@ pub fn crazy(mut a: u16, mut d: u16) -> u16 {
     value
 }
 
-pub struct Program(Vec<u16>);
+pub struct Program(Vec<u16>, Profile);
 
 #[derive(Debug, Default)]
 pub struct Run {
@@ -36,7 +69,18 @@ fn opcode(cell: u16, addr: usize) -> usize {
 
 impl Program {
     pub fn load(source: &[u8]) -> Result<Self, &'static str> {
-        if !(2..=MAX_SOURCE).contains(&source.len()) {
+        Self::load_for(source, Profile::Exam)
+    }
+
+    pub fn load_for(raw: &[u8], profile: Profile) -> Result<Self, &'static str> {
+        if raw.len() > profile.limits().0 {
+            return Err("size");
+        }
+        let mut source = raw.to_vec();
+        if !matches!(profile, Profile::Exam) {
+            source.retain(|byte| !byte.is_ascii_whitespace());
+        }
+        if source.len() < 2 {
             return Err("size");
         }
         let mut mem = vec![0; CELLS];
@@ -52,7 +96,7 @@ impl Program {
         for i in source.len()..CELLS {
             mem[i] = crazy(mem[i - 1], mem[i - 2]);
         }
-        Ok(Self(mem))
+        Ok(Self(mem, profile))
     }
 
     pub fn execute(&self, input: &[u8], rewrite: bool, trace: bool) -> Run {
@@ -64,7 +108,8 @@ impl Program {
             status: "steps",
             ..Run::default()
         };
-        for step in 1..=MAX_STEPS {
+        let (_, steps, output) = self.1.limits();
+        for step in 1..=steps {
             r.steps = step;
             if !(33..=126).contains(&m[c]) {
                 r.status = "fetch";
@@ -81,7 +126,7 @@ impl Program {
             match op {
                 4 => c = m[d] as usize,
                 5 => {
-                    if r.output.len() == MAX_OUTPUT {
+                    if r.output.len() == output {
                         r.status = "output";
                         break;
                     }
@@ -129,6 +174,29 @@ mod tests {
             .collect()
     }
     #[test]
+    fn board_limits_use_raw_length_and_compact_addresses() {
+        let raw = b"u b\nO";
+        assert!(Program::load(raw).is_err());
+        let p = Program::load_for(raw, Profile::Xor512).unwrap();
+        assert_eq!(p.execute(b"Q", true, false).output, b"Q");
+        assert!(Program::load_for(&[b' '; 513], Profile::Xor512).is_err());
+        let mut long = vec![b' '; 511];
+        long.extend(b"ubO");
+        assert!(Program::load_for(&long, Profile::Xor512).is_err());
+        assert!(Program::load_for(&long, Profile::OpenXor).is_ok());
+        let two = code(&[5, 5, 81]);
+        let p = Program::load_for(&two, Profile::Xor512).unwrap();
+        assert_eq!(p.execute(b"", true, false).status, "output");
+        assert_eq!(
+            Program::load_for(&two, Profile::Swap)
+                .unwrap()
+                .execute(b"", true, false)
+                .status,
+            "halt"
+        );
+    }
+
+    #[test]
     fn loading_and_eof() {
         for s in [&b""[..], b"Q", b"Q ", b"AA", &[255, 1]] {
             assert!(Program::load(s).is_err());
@@ -156,7 +224,7 @@ mod tests {
         mem[98] = 33;
         mem[99] = 76;
 
-        let p = Program(mem);
+        let p = Program(mem, Profile::Exam);
         let r = p.execute(&[], true, true);
         assert_eq!(r.status, "halt");
         assert_eq!(r.trace[1][..3], [99, 1, 81]);
@@ -164,17 +232,24 @@ mod tests {
         mem[99] = 35; // MOVD at address 99
         mem[1] = 97; // D++ gives 98, the rewritten target
         mem[100] = 75;
-        let p = Program(mem);
+        let p = Program(mem, Profile::Exam);
         assert_eq!(p.execute(&[], true, true).trace[2][4], 53);
         assert_eq!(p.execute(&[], false, true).trace[2][4], 33);
     }
     #[test]
     fn traps_limits_and_wrap() {
         let mut m = vec![0; CELLS];
-        assert_eq!(Program(m.clone()).execute(&[], true, false).status, "fetch");
+        assert_eq!(
+            Program(m.clone(), Profile::Exam)
+                .execute(&[], true, false)
+                .status,
+            "fetch"
+        );
         m[0] = 98;
         assert_eq!(
-            Program(m.clone()).execute(&[], true, false).status,
+            Program(m.clone(), Profile::Exam)
+                .execute(&[], true, false)
+                .status,
             "rewrite"
         );
         let mut ops = vec![5; 65];
@@ -186,12 +261,15 @@ mod tests {
         for (i, x) in m.iter_mut().enumerate() {
             *x = (33 + (68 + 94 - 33 - i % 94) % 94) as u16;
         }
-        assert_eq!(Program(m).execute(&[], true, false).status, "steps");
+        assert_eq!(
+            Program(m, Profile::Exam).execute(&[], true, false).status,
+            "steps"
+        );
         let mut m = vec![68; CELLS];
         m[0] = 40;
         m[1] = 97;
         m[41] = 59048;
-        let r = Program(m).execute(&[], true, true);
+        let r = Program(m, Profile::Exam).execute(&[], true, true);
         assert_eq!(r.trace[2][0], 0);
         assert!(r.changed > 0);
     }

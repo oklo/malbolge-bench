@@ -1,14 +1,14 @@
-"""Generate and reopen immutable, seed-reproducible question sets."""
+"""Pinned prompts and offline grading data for the December 2026 examination."""
 
 import hashlib
 import json
-import secrets
 from pathlib import Path
 
-from . import VERSION
-from .generate import PRACTICE, generate
-from .grading import verify
-from .prompts import question
+ROOT = Path(__file__).resolve().parents[1]
+QUESTIONS = "ceff849bc0f83bc67c30cff8c3416f49cb4ef7d5b1f90387ca3038f3eb33e789"
+CHECKS = "17f01f4e05455bd597eac2ad26ec612f79f95df0c07c280fab922230cad31d62"
+SECTIONS = ("trace", "jump", "trits", "repair", "synth", "mixed", "frontier")
+UNRESOLVED = ("timeout", "multiple_turns", "unresolved")
 
 
 def encoded(obj):
@@ -21,64 +21,37 @@ def digest(obj):
     return hashlib.sha256(encoded(obj).encode()).hexdigest()
 
 
-def public(cases):
-    return [{"id": c["id"], "prompt": question(c)} for c in cases]
+def load(folder=ROOT / "exam"):
+    prompts = json.loads((folder / "questions.json").read_bytes())
+    checks = json.loads((folder / "checks.json").read_bytes())
+    if digest(prompts) != QUESTIONS or digest(checks) != CHECKS:
+        raise ValueError("Exam data changed. Restore the two original files in exam/.")
+    if len(prompts) != 140 or len({p["id"] for p in prompts}) != 140:
+        raise ValueError("Expected 140 distinct questions")
+    for p, c in zip(prompts, checks, strict=True):
+        if p["id"] != c["id"] or set(p) != {"id", "prompt"}:
+            raise ValueError("Question and check IDs disagree")
+    return prompts, checks
 
 
-def jsonl(rows):
-    return "".join(encoded(r) + "\n" for r in rows)
-
-
-def build(path, *, practice=False, repeats=5):
-    if path.exists():
-        raise FileExistsError(f"Refusing to replace {path}")
-    seed = PRACTICE if practice else secrets.token_hex(32)
-    cases = generate(seed, repeats)
-    result = verify(cases)
-    rows = public(cases)
-    commitment = digest({"version": VERSION, "questions": rows})
-    manifest = {
-        "version": VERSION,
-        "seed": seed,
-        "repeats": repeats,
-        "practice": practice,
-        "commitment": commitment,
-        "case_digest": digest(cases),
-    }
-    path.mkdir(mode=0o700, parents=True, exist_ok=False)
-    (path / "manifest.json").write_text(encoded(manifest) + "\n", encoding="utf-8")
-    (path / "questions.jsonl").write_bytes(jsonl(rows).encode())
-    return dict(version=VERSION, practice=practice, commitment=commitment, **result)
-
-
-def load(path):
-    manifest = json.loads((path / "manifest.json").read_bytes())
-    if manifest["version"] != VERSION or manifest["practice"] != (manifest["seed"] == PRACTICE):
-        raise ValueError("Unexpected suite version or practice flag")
-    cases = generate(manifest["seed"], manifest["repeats"])
-    rows = public(cases)
-    if (
-        digest(cases) != manifest["case_digest"]
-        or digest({"version": VERSION, "questions": rows}) != manifest["commitment"]
-        or (path / "questions.jsonl").read_bytes() != jsonl(rows).encode()
-    ):
-        raise ValueError("Suite changed. Use the original generator and files.")
-    return cases, manifest["commitment"]
-
-
-def responses(path: Path, cases, commitment, *, partial=False):
-    raw = path.read_bytes()
-    if raw and not raw.endswith(b"\n"):
+def responses(path, questions, *, partial=False):
+    data = path.read_bytes()
+    if data and not data.endswith(b"\n"):
         raise ValueError("Unterminated response record")
-    rows = [json.loads(line) for line in raw.splitlines()]
-    if (not partial and len(rows) != len(cases)) or len(rows) > len(cases):
-        raise ValueError("Incomplete or oversized response file")
-    for row, case in zip(rows, cases, strict=False):
-        if (
-            row["id"] != case["id"]
-            or row["commitment"] != commitment
-            or not isinstance(row["answer"], str)
-            or row["finish"] not in ("stop", "length")
+    lines = data.splitlines()
+    if (not partial and len(lines) != len(questions)) or len(lines) > len(questions):
+        raise ValueError(
+            f"Got {len(lines)} rows, expected {len(questions)}. Use --partial for a prefix."
+        )
+    rows = []
+    for i, (line, q) in enumerate(zip(lines, questions, strict=False), 1):
+        r = json.loads(line)
+        if not isinstance(r, dict) or (
+            r.get("id") != q["id"]
+            or r.get("commitment") != QUESTIONS
+            or not isinstance(r.get("answer"), str)
+            or r.get("finish") not in ("stop", "length", "refusal", *UNRESOLVED)
         ):
-            raise ValueError("Misaligned responses, provider error or different suite")
+            raise ValueError(f"Wrong exam, misaligned response or unexpected record on line {i}")
+        rows.append(r)
     return rows

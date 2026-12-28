@@ -1,4 +1,4 @@
-use malbolge_bench::Program;
+use malbolge_bench::{Profile, Program};
 use std::fmt::Write;
 
 fn parse(s: &str) -> Option<Vec<u8>> {
@@ -23,11 +23,25 @@ fn main() {
     if !rewrite {
         args.next();
     }
+    let profile = if args.peek().is_some_and(|s| s == "--board") {
+        args.next();
+        let Some(value) = args.next().and_then(|x| Profile::parse(&x)) else {
+            eprintln!("unknown board profile");
+            std::process::exit(2)
+        };
+        if trace || !rewrite {
+            eprintln!("board profiles require normal execution");
+            std::process::exit(2)
+        }
+        value
+    } else {
+        Profile::Exam
+    };
     let Some(source) = args.next().and_then(|s| parse(&s)) else {
-        eprintln!("usage: malbolge-bench [--trace] [--no-rewrite] SOURCE_HEX [INPUT_HEX ...] (- for empty)");
+        eprintln!("usage: malbolge-bench [--trace] [--no-rewrite] [--board 34|35|37|41|xor] SOURCE_HEX [INPUT_HEX ...] (- for empty)");
         std::process::exit(2);
     };
-    let p = Program::load(&source);
+    let p = Program::load_for(&source, profile);
     let mut inputs: Vec<_> = args.collect();
     if inputs.is_empty() {
         inputs.push("-".into());

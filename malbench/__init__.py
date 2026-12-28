@@ -1,3 +1,3 @@
-"""Malbolge Bench. The Rust oracle is the sole execution authority."""
+"""One-shot Classic Malbolge assessment."""
 
-VERSION = "malbolge-bench/0.1"
+VERSION = "oklo-140-v1"
