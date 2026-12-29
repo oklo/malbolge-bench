@@ -76,4 +76,6 @@ class HassleTests(unittest.TestCase):
                 int(row["makeup_graded"]),
             )
         self.assertEqual(sum(int(row["first_missing"]) for row in rows), 38)
-        self.assertEqual(sum(int(row["makeup_graded"]) for row in rows), 29)
+        self.assertEqual(sum(int(row["makeup_graded"]) for row in rows), 38)
+        self.assertEqual(sum(int(row["still_missing"]) for row in rows), 0)
+        self.assertEqual(sum(int(row["makeup_passed"]) for row in rows), 26)

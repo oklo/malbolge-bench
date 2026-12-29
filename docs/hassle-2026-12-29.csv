@@ -9,13 +9,13 @@ GPT-6 Luna,Codex CLI,4,140,109,31,0,0,0,0,0,0,0,0,31 replies missed the format. 
 Mistral 5 Nano Preview,Mac Studio,4,140,114,2,24,0,0,0,0,0,0,0,The token limit cut off 24 replies. Two more missed the format.
 Qwen3.8 27B,Mac Studio,4,140,105,33,2,0,0,0,0,0,0,0,33 format errors and two replies cut short.
 Claude Haiku 5.5,Claude Code,5,140,111,29,0,0,0,0,0,0,0,0,29 format errors. One required a review of how the client counted turns.
-Claude Opus 5.6,Claude Code,5,140,138,0,0,1,1,0,0,0,0,1,One refusal. Question 140 timed out after 30 minutes and again after an hour.
+Claude Opus 5.6,Claude Code,5,140,138,0,0,1,1,1,0,0,0,0,"One refusal. Question 140 took three tries, including two timeouts and a review of the turn count."
 Qwen3-Coder-Next,Mac Studio,5,140,119,8,13,0,0,0,0,0,0,0,The server needed a cache fix. 13 cutoffs and eight format errors.
 Gemini Helium,Google Flex,6,140,116,0,20,0,4,4,4,0,0,0,"Waits for capacity, 20 cutoffs and four missing replies. All four came back on the second try."
 Gemini 4 Hydrogen,Google Flex,7,140,119,0,13,7,1,1,1,0,0,0,"Repeated waits for capacity, seven refusals, 13 cutoffs and one make-up."
 Qwen4 35B-A3B,Mac Studio,7,140,83,1,56,0,0,0,0,0,0,0,"The token limit cut off 56 replies, including all 20 frontier questions. One format error."
 Inkling 2 Mini,Mac Studio,8,140,71,1,68,0,0,0,0,0,0,0,"The token limit cut off 68 replies, nearly half the exam. One format error."
-Claude Fable 5.2,Claude Code,9,140,131,1,0,2,6,5,1,0,3,1,Six questions timed out. Six answers needed a review of the turn count. Five refusals in all. Question 140 timed out twice.
+Claude Fable 5.2,Claude Code,9,140,131,1,0,2,6,6,1,0,4,0,"Six initial timeouts, six reviews of the turn count and six refusals. Question 140 took three tries."
 Gemini 4 Carbon,Google Flex,9,140,100,0,23,10,7,7,5,1,1,0,"Seven make-ups, 11 refusals and 24 cutoffs. One make-up took nearly six hours including waits for capacity."
-Gemini 4 Neon,Google Flex,10,140,105,0,16,0,19,12,11,1,0,7,19 requests failed on the first pass. Seven timed out again. 17 replies were cut short.
+Gemini 4 Neon,Google Flex,10,140,105,0,16,0,19,19,15,4,0,0,19 requests failed on the first pass. Seven needed a third try and three needed a fourth. 20 replies were cut short.
 Nemotron Cascade 3 30B,Mac Studio,10,140,21,1,118,0,0,0,0,0,0,0,The token limit cut off 118 replies. Only 21 of 140 came back in the requested format.

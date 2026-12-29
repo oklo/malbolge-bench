@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [Run a model](running.md) · [Grading](scoring.md) · [Download all 20 ratings and counts](hassle-2026-12-29.csv)
 
-Gemini 4 Neon and Qwen3.8 each returned 105 answers in the requested format on the first pass. Qwen3.8 missed the format 33 times and ran out of tokens twice. We had all 140 results. Neon ran out of tokens 16 times and left 19 questions unanswered. After a second try, seven were still missing.
+Gemini 4 Neon and Qwen3.8 each returned 105 answers in the requested format on the first pass. Qwen3.8 missed the format 33 times and ran out of tokens twice. We had all 140 results. Neon ran out of tokens 16 times and left 19 questions unanswered. Seven questions needed a third try and three of those needed a fourth.
 
 That difference matters if you have to get the whole job done. We record two things.
 
@@ -52,8 +52,8 @@ Use the closest example below. When two fit, give more weight to repeated interv
 | 6 | Several missing replies required a second pass. | Helium returned all four missing replies on the next try. |
 | 7 | Service trouble compounded refusals, or a large fraction of replies hit the limit. | Hydrogen refused seven times. Qwen4 hit the limit on all 20 frontier questions. |
 | 8 | Nearly half the exam produced no complete reply. | Inkling ran out of tokens 68 times. |
-| 9 | Multiple kinds of trouble required sustained attention. | Fable needed six turn-count reviews and six make-ups for timeouts. Carbon had 11 refusals and a make-up that took nearly six hours. |
-| 10 | Repeated recovery attempts still left many gaps, or very few replies arrived intact. | Neon still had seven gaps. Cascade 3 returned just 21 replies in format. |
+| 9 | Multiple kinds of trouble required sustained attention. | Fable needed six turn-count reviews and make-ups on six questions. Carbon had 11 refusals and a make-up that took nearly six hours. |
+| 10 | Repeated recovery attempts still left many gaps, or very few replies arrived intact. | Neon needed three rounds of make-ups. Cascade 3 returned just 21 replies in format. |
 
 ### For labs comparing releases
 
@@ -61,10 +61,10 @@ Hold the client, tier, prompt set, concurrency, timeouts and token allowance fix
 
 ## December 29 study
 
-The [CSV](hassle-2026-12-29.csv) records the [Oklo study](https://oklo.org/2026/12/28/malbolge-bench/#oklo-mb140) at 9:07 a.m. Pacific on December 29, 2026. Codex rated all 20 runs retrospectively, with the scores visible. These are observations from one run per model across four different ways of accessing them. There was no independent second rater. The post may have newer results.
+The [CSV](hassle-2026-12-29.csv) records the [Oklo study](https://oklo.org/2026/12/28/malbolge-bench/#oklo-mb140) after the final make-ups on December 29, 2026. Codex rated all 20 runs retrospectively, with the scores visible. These are observations from one run per model across four different ways of accessing them. There was no independent second rater. The ratings include the work of collecting the missing replies.
 
-The first pass over 2,800 model–question pairs left 38 gaps. We counted the first result received after a failure in 29 of those slots. A refusal, cutoff or wrong answer was final. We used the same prompt in a fresh session, without tools or feedback. Google returned 24 results from 31 make-ups. Extending the Claude wait from 30 to 60 minutes recovered five of seven missing results. We kept the original replies wherever a grade was already available.
+The first pass over 2,800 model–question pairs left 38 gaps. We filled all 38 with the first result we received for each missing question. A refusal, cutoff or wrong answer was final. We used the same prompt in a fresh session, without tools or feedback. Google returned 24 results from 31 initial make-ups. Two more rounds with Neon filled four and then three slots. Extending the Claude wait from 30 to 60 minutes recovered five of seven missing results. We allowed up to two hours for a third try on Question 140. Opus returned a program that failed all 81 tests and Fable refused. We kept the original replies wherever a grade was already available.
 
-The study also checked six original Claude replies and one make-up for which the client reported two turns. Each followed one submitted prompt with no tool use or feedback. We graded the final text. The standard grader leaves a record marked `multiple_turns` ungraded until reviewed. Preserve the raw record and document any such review separately.
+The study also checked six original Claude replies and two make-ups for which the client reported two turns. Each followed one submitted prompt with no tool use or feedback. We graded the final text. The standard grader leaves a record marked `multiple_turns` ungraded until reviewed. Preserve the raw record and document any such review separately.
 
 In the CSV, `makeup_graded` counts previously missing slots filled, including refusals and cutoffs. Subtract `makeup_passed`, `makeup_cut_short` and `makeup_refusals` to get the number of other misses on make-ups. For each model, `makeup_graded + still_missing = first_missing`. The five first-pass columns never change when a make-up arrives.
