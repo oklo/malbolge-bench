@@ -32,6 +32,10 @@ For another model, start a new directory. Once both runs finish, use `python3 -m
 
 Each run keeps its configuration in `settings.json` and appends responses to `answers.jsonl`. Progress goes to standard error and the JSON summary to standard output. Keep a copy of the files together. The client accepts replies up to 2,000,000 bytes, with exactly one choice, text content and no tool calls.
 
+## Record the hassle
+
+Use [the hassle report](hassle.md) on the original response file. It works with a run directory or a JSONL file. Record delays, interventions and any make-ups separately as you go. These can be hard to reconstruct from the answers alone.
+
 ## Interrupted runs
 
 A normal pause leaves the run ready for `--resume`. The runner records the question ID in `in-flight` before sending anything. It removes that marker only after saving the reply. If the connection fails, the server may still have produced an answer. Resuming never silently asks the question again.

@@ -20,6 +20,8 @@ The local runner recognizes an explicit refusal in the message of a normal compl
 
 `passed` counts correct answers and `graded` counts questions with a verdict. A missing suffix is `pending`. The final `score` stays `null` until all 140 have verdicts. Report incomplete results as passes, number graded, and number outstanding. If you collect follow-ups, report them separately. Keep the first attempt intact.
 
+The [hassle evaluation](hassle.md) uses these same verdicts to count what came back on the first pass. Its optional operator rating has no effect on the score. The December study also reports a combined tally after make-ups, with the changes documented separately.
+
 ## From hex to a verdict
 
 Question 5 accepts `FINAL 7562737271705d5c49`. Decoding the hex gives nine source bytes. The grader checks the length and allowed instructions, then runs the program on the example and four additional inputs. A ten-byte answer fails the length check before execution.

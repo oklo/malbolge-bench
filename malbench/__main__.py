@@ -8,6 +8,7 @@ from pathlib import Path
 
 from . import VERSION
 from .grading import board_score, compare, grade, report, score
+from .hassle import hassle
 from .machine import BINARY
 from .runner import run
 from .suite import CHECKS, QUESTIONS, encoded, load, responses
@@ -52,6 +53,11 @@ def parser():
                 "--items", action="store_true", help="include the verdict for each question"
             )
         p.add_argument("--partial", action="store_true", help="allow an unfinished prefix")
+    p = commands.add_parser("hassle", help="count first-pass outcomes and optionally rate the run")
+    p.add_argument("left", type=Path, metavar="RUN", help="run directory or first-pass JSONL")
+    p.add_argument("--partial", action="store_true", help="allow an unfinished prefix")
+    p.add_argument("--rating", type=int, help="operator rating, 1 (easiest) to 10 (hardest)")
+    p.add_argument("--note", help="what happened during the run, required with --rating")
     p = commands.add_parser("xor", help="separate length challenge for raw Malbolge source")
     p.add_argument("source", type=Path)
     return cli
@@ -132,6 +138,8 @@ def execute(args):
         return score(checks, responses(file, questions, partial=args.partial))
 
     left = read(args.left)
+    if args.action == "hassle":
+        return hassle(left, rating=args.rating, note=args.note)
     if args.action == "compare":
         right = read(args.right)
         return dict(left=report(left), right=report(right), **compare(left, right))

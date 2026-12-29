@@ -12,7 +12,7 @@ That works. The curious part is that the two consecutive instructions that print
 
 By Question 125 the task is to flip three bits of a byte. You get 512 bytes to do it. A [working program](https://oklo.org/malbolge-xor-1024/) takes 1,016.
 
-[Run a model](docs/running.md) · [How grading works](docs/scoring.md) · [Try to shorten the XOR program](docs/challenges.md)
+[Run a model](docs/running.md) · [How grading works](docs/scoring.md) · [Hassle ratings](docs/hassle.md) · [Try to shorten the XOR program](docs/challenges.md)
 
 ## Try it offline
 
@@ -42,6 +42,12 @@ python3 -m malbench grade runs/a --items
 The default address is `http://127.0.0.1:8080/v1`. For a second model, use a fresh directory and its own settings. Compare the two runs question by question with `python3 -m malbench compare runs/a runs/b`.
 
 Using a different inference system? [Export just the prompts](docs/running.md#bring-your-own-runner) and grade the responses offline. The exam, test cases and interpreter are all here.
+
+## How much hassle was it?
+
+Claude Opus and Claude Fable each had one question outstanding after the first round of make-ups. Opus had timed out on one question. Fable had timed out on six. Their solve totals tell you very little about that difference.
+
+Run `python3 -m malbench hassle runs/a` to count refusals, cutoffs, missing results and replies in the requested format. You can also record a separate 1–10 rating of the effort it took to run the exam. [See the scale, examples and data for 20 models](docs/hassle.md).
 
 ## What's on the exam?
 
